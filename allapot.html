@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Szolgáltatás állapota – Okosotthon</title>
+<meta name="description" content="Az Okosotthon szolgáltatás pillanatnyi állapota.">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#16181b;--mut:#5f666d;--line:#e6e3dd;--ok:#1f8f74;--warn:#c27c0e;--bad:#c63b2f;--ease:cubic-bezier(.32,.72,0,1)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0f10;--card:#17191b;--ink:#eceae6;--mut:#9aa0a6;--line:#26292c;--ok:#3fe0be;--warn:#f2a33c;--bad:#ff6b5a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:680px;margin:0 auto;padding:56px 16px 64px}h1{font-size:clamp(26px,5vw,36px);margin:0 0 18px;letter-spacing:-.015em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 24px;display:flex;gap:16px;align-items:flex-start;transition:border-color .6s var(--ease)}
+.dot{flex:none;width:16px;height:16px;border-radius:50%;margin-top:7px;background:var(--mut)}.dot.ok{background:var(--ok)}.dot.zavar{background:var(--bad)}.dot.karbantartas{background:var(--warn)}
+.dot.ok{box-shadow:0 0 0 6px color-mix(in srgb,var(--ok) 18%,transparent)}
+.big{font-size:20px;font-weight:700}.mut{color:var(--mut);font-size:14px}a{color:var(--ok)}footer{margin-top:28px;color:var(--mut);font-size:14px}
+ul{padding-left:20px}li{margin:6px 0}
+</style></head><body><main>
+<p class="mut"><a href="index.html">← Okosotthon</a></p>
+<h1>Szolgáltatás állapota</h1>
+<div class="card" id="c" aria-live="polite"><div class="dot" id="d"></div><div><div class="big" id="b">Betöltés…</div><div id="m"></div><div class="mut" id="t"></div></div></div>
+<h2 style="font-size:18px;margin:28px 0 6px">Jó tudni</h2>
+<ul class="mut">
+  <li>Az otthonod helyben akkor is működik, ha az internet vagy a távoli elérés épp akadozik – a lámpák, kapcsolók és automatizmusok a házban futnak.</li>
+  <li>Ha nálad valami nem megy, a Synk fogaskerék-menüjében a <b>Segítség kérése</b> gombbal szólj – a rendszer állapotával együtt kapjuk meg.</li>
+</ul>
+<footer>Okosotthon · <a href="adatvedelem.html">Adatvédelem</a></footer>
+</main>
+<script>
+const L={ok:["Minden rendben","ok"],zavar:["Zavar","zavar"],karbantartas:["Karbantartás","karbantartas"]};
+async function load(){
+  try{
+    const r=await fetch("https://cloudflare-dns.com/dns-query?name=allapot.okosotthon.jellystream.hu&type=TXT&_="+Date.now(),{headers:{accept:"application/dns-json"},cache:"no-store"});
+    const j=await r.json();const raw=((j.Answer||[])[0]||{}).data||"";
+    const b64=raw.replace(/"\s*"/g,"").replace(/"/g,"").trim();
+    const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0))));
+    const age=(Date.now()/1000-d.t)/60,stale=age>30,k=L[d.s]||[d.s,""];
+    document.getElementById("d").className="dot "+(stale?"":k[1]);
+    document.getElementById("b").textContent=stale?"Az állapotjelző nem frissül":k[0];
+    document.getElementById("m").textContent=stale?"Lehet, hogy épp karbantartást végzünk. Az otthonod helyben ettől függetlenül működik.":d.m;
+    document.getElementById("t").textContent="Utolsó jelzés: "+new Date(d.t*1000).toLocaleString("hu-HU",{month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"});
+  }catch(e){document.getElementById("b").textContent="Az állapot most nem kérdezhető le";document.getElementById("m").textContent="Próbáld meg kicsit később.";}
+}
+load();setInterval(load,60000);
+</script></body></html>
